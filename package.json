@@ -1,0 +1,10 @@
+{
+  "name": "seoryu-it-seoryu",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "서류it서류 - 모바일 AI 서류 간편 작성 및 이메일 발송 서비스",
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

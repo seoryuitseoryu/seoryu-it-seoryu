@@ -1,0 +1,18 @@
+{
+  "name": "서류it서류 - 모바일 AI 서류 간편 작성기",
+  "short_name": "서류it서류",
+  "description": "프린터·PC 없이 휴대폰으로 신청서·공공서류를 터치 한 번으로 작성하고 PDF 저장·이메일 발송까지!",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F8FAFC",
+  "theme_color": "#2563EB",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

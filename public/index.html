@@ -267,58 +267,79 @@
       position: relative; display: inline-block; background: #fff;
       box-shadow: 0 8px 28px rgba(15,23,42,.22); border-radius: 4px;
       transform-origin: top center; user-select: none; touch-action: manipulation;
-      max-width: 100%;
+      max-width: 100%; overflow: hidden;
     }
     .doc-bg-img {
       display: block; width: 100%; height: auto; pointer-events: none; user-select: none;
       border-radius: 4px;
     }
+    /* 1:1 원본 문서 좌표계 오버레이 (CSS transform으로 화면 배율 맞춤 -> 모바일 최소 폰트 제한/글자 잘림 완전 차단) */
     .doc-overlay {
-      position: absolute; inset: 0; z-index: 10;
+      position: absolute; top: 0; left: 0; z-index: 10;
+      transform-origin: 0 0;
+      --inv-scale: 1;
     }
 
     /* Interactive Field Box */
     .field-wrap {
       position: absolute; z-index: 15;
-      border: 1.5px solid transparent; border-radius: 3px;
-      transition: border-color .1s, background .1s;
+      border: none; border-radius: 3px;
+      outline: 0 solid transparent;
+      display: flex; align-items: center;
+      transition: background .1s;
+    }
+    .field-wrap.multiline {
+      align-items: flex-start;
     }
     .field-wrap.selected {
-      border-color: rgba(37,99,235,.65); background: rgba(37,99,235,.04);
-      box-shadow: 0 0 0 2px rgba(37,99,235,.12); z-index: 30;
+      outline: calc(2px * var(--inv-scale, 1)) solid rgba(37,99,235,.72);
+      background: rgba(37,99,235,.05);
+      box-shadow: 0 0 0 calc(3px * var(--inv-scale, 1)) rgba(37,99,235,.14);
+      z-index: 30;
     }
     .field-input {
-      width: 100%; height: 100%; margin: 0; padding: 0 2px;
+      width: 100%; height: 100%; margin: 0; padding: 0 3px;
       border: none; outline: none; background: transparent;
       color: #0F172A; font-family: 'Pretendard Variable', 'Malgun Gothic', sans-serif;
       resize: none; overflow: hidden; box-sizing: border-box;
       -webkit-appearance: none; appearance: none;
+      -webkit-text-size-adjust: 100%; text-size-adjust: 100%;
     }
     input.field-input {
       white-space: nowrap;
+      line-height: normal;
     }
     textarea.field-input {
       white-space: pre-wrap; word-break: break-all;
+      padding: 2px;
     }
 
     /* Signature Box */
     .sig-wrap {
-      position: absolute; z-index: 20; border: 1.5px dashed transparent;
+      position: absolute; z-index: 20;
+      outline: 0 dashed transparent;
       cursor: move; touch-action: none;
     }
     .sig-wrap.selected {
-      border-color: #2563EB; background: rgba(37,99,235,.05); z-index: 35;
+      outline: calc(2px * var(--inv-scale, 1)) dashed #2563EB;
+      background: rgba(37,99,235,.05); z-index: 35;
     }
     .sig-wrap img { width: 100%; height: 100%; display: block; pointer-events: none; object-fit: contain; }
     .sig-resize {
-      display: none; position: absolute; right: -9px; bottom: -9px;
-      width: 22px; height: 22px; border-radius: 50%; background: #2563EB; color: #fff;
-      font-size: 12px; align-items: center; justify-content: center; touch-action: none;
+      display: none; position: absolute;
+      right: calc(-11px * var(--inv-scale, 1)); bottom: calc(-11px * var(--inv-scale, 1));
+      width: calc(24px * var(--inv-scale, 1)); height: calc(24px * var(--inv-scale, 1));
+      border-radius: 50%; background: #2563EB; color: #fff;
+      font-size: calc(13px * var(--inv-scale, 1));
+      align-items: center; justify-content: center; touch-action: none;
     }
     .sig-del {
-      display: none; position: absolute; right: -9px; top: -9px;
-      width: 22px; height: 22px; border-radius: 50%; background: #EF4444; color: #fff;
-      font-size: 12px; font-weight: 800; border: none; align-items: center; justify-content: center; cursor: pointer;
+      display: none; position: absolute;
+      right: calc(-11px * var(--inv-scale, 1)); top: calc(-11px * var(--inv-scale, 1));
+      width: calc(24px * var(--inv-scale, 1)); height: calc(24px * var(--inv-scale, 1));
+      border-radius: 50%; background: #EF4444; color: #fff;
+      font-size: calc(13px * var(--inv-scale, 1)); font-weight: 800; border: none;
+      align-items: center; justify-content: center; cursor: pointer;
     }
     .sig-wrap.selected .sig-resize, .sig-wrap.selected .sig-del { display: flex; }
 
@@ -586,6 +607,12 @@
     <span class="fmt-label">행간</span>
     <button class="fmt-btn" data-act="lhMinus" type="button">-</button>
     <button class="fmt-btn" data-act="lhPlus" type="button">+</button>
+    <span class="fmt-sep"></span>
+    <span class="fmt-label">위치</span>
+    <button class="fmt-btn fmt-nudge" data-act="nudge" data-dx="-4" data-dy="0" type="button" aria-label="왼쪽으로 이동">◀</button>
+    <button class="fmt-btn fmt-nudge" data-act="nudge" data-dx="4" data-dy="0" type="button" aria-label="오른쪽으로 이동">▶</button>
+    <button class="fmt-btn fmt-nudge" data-act="nudge" data-dx="0" data-dy="-4" type="button" aria-label="위로 이동">▲</button>
+    <button class="fmt-btn fmt-nudge" data-act="nudge" data-dx="0" data-dy="4" type="button" aria-label="아래로 이동">▼</button>
     <span class="fmt-sep"></span>
     <button class="fmt-btn" id="fmtMultiline" data-act="toggleMultiline" type="button">한줄/여러줄</button>
     <button class="fmt-btn" data-act="insertSym" data-val="✓" type="button">✓</button>
@@ -1170,81 +1197,222 @@
       };
     }
 
-    const DARK = 165;
-    const isDark = (x, y) => x >= 0 && x < W && y >= 0 && y < H && gray[y * W + x] < DARK;
+    // 1) 터치 주변의 실제 종이 배경 밝기 추정 (연한 회색 테두리·스캔 사진·PDF 모두 대응)
+    const samples = [];
+    const sr = Math.min(36, Math.round(W * 0.03));
+    for (let sy = Math.max(2, cy - sr); sy <= Math.min(H - 3, cy + sr); sy += 4) {
+      for (let sx = Math.max(2, cx - sr); sx <= Math.min(W - 3, cx + sr); sx += 4) {
+        samples.push(gray[sy * W + sx]);
+      }
+    }
+    samples.sort((a, b) => a - b);
+    const bgLum = samples.length ? Math.max(175, Math.min(255, samples[Math.floor(samples.length * 0.82)])) : 250;
+    const lineThresh = Math.min(218, Math.max(120, Math.round(bgLum - 26)));
+    const inkThresh = Math.min(202, Math.max(110, Math.round(bgLum - 40)));
 
-    // 1) 표 테두리(긴 직선) 탐색
-    const isHLine = (y) => {
-      let darkCnt = 0;
-      const span = 24;
+    const isLinePx = (x, y) => x >= 0 && x < W && y >= 0 && y < H && gray[y * W + x] < lineThresh;
+    const isLineH = (x, y) => isLinePx(x, y) || isLinePx(x, y - 1) || isLinePx(x, y + 1);
+    const isLineV = (x, y) => isLinePx(x, y) || isLinePx(x - 1, y) || isLinePx(x + 1, y);
+
+    // 연속 수평선 길이 측정 (기울어진 스캔도 ±1px 허용, 글자 획 오인식 방지)
+    const hLineRunAt = (x0, y) => {
+      if (!isLineH(x0, y)) return 0;
+      let run = 1, gap = 0;
+      for (let x = x0 - 1; x >= Math.max(0, x0 - 140); x--) {
+        if (isLineH(x, y)) { run++; gap = 0; }
+        else if (++gap > 1) break;
+      }
+      gap = 0;
+      for (let x = x0 + 1; x <= Math.min(W - 1, x0 + 140); x++) {
+        if (isLineH(x, y)) { run++; gap = 0; }
+        else if (++gap > 1) break;
+      }
+      return run;
+    };
+
+    const minHRun = Math.max(28, Math.round(W * 0.026));
+    const isHLineAt = (x0, y) => {
+      if (hLineRunAt(x0, y) >= minHRun) return true;
+      // 좁은 칸에서도 테두리를 놓치지 않도록 밀도 보조 검사
+      let cnt = 0;
+      const span = 18;
       for (let dx = -span; dx <= span; dx++) {
-        if (isDark(cx + dx, y)) darkCnt++;
+        if (isLineH(x0 + dx, y)) cnt++;
       }
-      return darkCnt >= span * 1.45;
-    };
-    const isVLine = (x, topY, botY) => {
-      let darkCnt = 0;
-      const y1 = Math.max(0, topY), y2 = Math.min(H - 1, botY);
-      const len = Math.max(1, y2 - y1 + 1);
-      for (let y = y1; y <= y2; y++) {
-        if (isDark(x, y)) darkCnt++;
-      }
-      return darkCnt >= len * 0.65;
+      return cnt >= (span * 2 + 1) * 0.78;
     };
 
+    // 2) 1차 수평 경계(topY, botY) 탐색
     let topY = cy, botY = cy;
-    const maxVScan = Math.round(H * 0.35);
-    for (let dy = 1; dy <= maxVScan; dy++) {
-      if (cy - dy <= 2 || isHLine(cy - dy)) { topY = cy - dy + 2; break; }
-      topY = cy - dy;
+    let foundTop = false, foundBot = false;
+    const maxVScan = Math.round(H * 0.36);
+
+    for (let dy = 2; dy <= maxVScan; dy++) {
+      const y = cy - dy;
+      if (y <= 2) { topY = 2; break; }
+      if (isHLineAt(cx, y)) {
+        foundTop = true;
+        topY = y + 1;
+        // 굵은 테두리 선 안쪽 경계로 정밀 진입
+        while (topY < cy && isLinePx(cx, topY)) topY++;
+        break;
+      }
     }
-    for (let dy = 1; dy <= maxVScan; dy++) {
-      if (cy + dy >= H - 3 || isHLine(cy + dy)) { botY = cy + dy - 2; break; }
-      botY = cy + dy;
-    }
-    if (botY - topY < 22 || botY - topY > H * 0.42) {
-      topY = Math.max(4, cy - Math.round(defaultH * 0.65));
-      botY = Math.min(H - 5, cy + Math.round(defaultH * 0.65));
+    for (let dy = 2; dy <= maxVScan; dy++) {
+      const y = cy + dy;
+      if (y >= H - 3) { botY = H - 3; break; }
+      if (isHLineAt(cx, y)) {
+        foundBot = true;
+        botY = y - 1;
+        while (botY > cy && isLinePx(cx, botY)) botY--;
+        break;
+      }
     }
 
-    const vCheckTop = Math.max(topY + 2, cy - 16);
-    const vCheckBot = Math.min(botY - 2, cy + 16);
+    // 위쪽 선은 없고 아래쪽 밑줄(_____ )만 있는 서류 양식 대응
+    if (!foundTop && foundBot && (botY - cy) <= defaultH * 1.4) {
+      topY = Math.max(4, botY - Math.round(defaultH * 1.25));
+      foundTop = true;
+    }
+    if (!foundTop || !foundBot || (botY - topY) < 20 || (botY - topY) > H * 0.44) {
+      if (!foundTop || (cy - topY) > H * 0.28) topY = Math.max(4, cy - Math.round(defaultH * 0.65));
+      if (!foundBot || (botY - cy) > H * 0.28) botY = Math.min(H - 5, cy + Math.round(defaultH * 0.65));
+      if (botY - topY < 20) {
+        topY = Math.max(4, cy - Math.round(defaultH * 0.65));
+        botY = Math.min(H - 5, cy + Math.round(defaultH * 0.65));
+      }
+    }
+
+    // 3) 정밀 수직 경계(leftX, rightX) 탐색: 칸 전체 높이(topY..botY)의 72% 이상을 차지하는 진짜 세로선만 인식
+    //    (한글 '일/월/명/원' 등의 세로 획을 표 경계로 오인식하는 문제 원천 차단!)
+    const vTop = Math.min(botY - 2, topY + 2);
+    const vBot = Math.max(vTop + 8, botY - 2);
+    const vLen = Math.max(1, vBot - vTop + 1);
+
+    const isFullVBorder = (x) => {
+      if (x <= 1 || x >= W - 2) return true;
+      let hits = 0;
+      for (let y = vTop; y <= vBot; y++) {
+        if (isLineV(x, y)) hits++;
+      }
+      return hits >= vLen * 0.72;
+    };
+
+    // 회색 음영 라벨 칸(배경색 급변) 감지 보조
+    const colAvgLum = (x) => {
+      let sum = 0, cnt = 0;
+      const step = Math.max(1, Math.floor(vLen / 16));
+      for (let y = vTop + 2; y <= vBot - 2; y += step) {
+        sum += gray[y * W + x]; cnt++;
+      }
+      return cnt ? sum / cnt : bgLum;
+    };
+
     let leftX = cx, rightX = cx;
-    const maxHScan = Math.round(W * 0.85);
-    for (let dx = 1; dx <= maxHScan; dx++) {
-      if (cx - dx <= 2 || isVLine(cx - dx, vCheckTop, vCheckBot)) { leftX = cx - dx + 3; break; }
-      leftX = cx - dx;
-    }
-    for (let dx = 1; dx <= maxHScan; dx++) {
-      if (cx + dx >= W - 3 || isVLine(cx + dx, vCheckTop, vCheckBot)) { rightX = cx + dx - 3; break; }
-      rightX = cx + dx;
-    }
-    if (rightX - leftX < 36) {
-      leftX = Math.max(6, cx - defaultW / 2);
-      rightX = Math.min(W - 6, cx + defaultW / 2);
+    let foundLeft = false, foundRight = false;
+    const maxHScan = Math.round(W * 0.88);
+    let shadeRunL = 0, shadeRunR = 0;
+
+    for (let dx = 2; dx <= maxHScan; dx++) {
+      const x = cx - dx;
+      if (x <= 2) { leftX = 2; break; }
+      if (isFullVBorder(x)) {
+        foundLeft = true;
+        leftX = x + 1;
+        while (leftX < cx && isFullVBorder(leftX)) leftX++;
+        break;
+      }
+      // 테두리 없이 회색 음영 라벨 칸으로 진입하는 경우 차단
+      if (bgLum >= 242 && colAvgLum(x) < bgLum - 12 && colAvgLum(x) > lineThresh - 10) {
+        if (++shadeRunL >= 6) { leftX = x + shadeRunL; foundLeft = true; break; }
+      } else {
+        shadeRunL = 0;
+      }
     }
 
-    const cellH = botY - topY;
-    const cellW = rightX - leftX;
+    for (let dx = 2; dx <= maxHScan; dx++) {
+      const x = cx + dx;
+      if (x >= W - 3) { rightX = W - 3; break; }
+      if (isFullVBorder(x)) {
+        foundRight = true;
+        rightX = x - 1;
+        while (rightX > cx && isFullVBorder(rightX)) rightX--;
+        break;
+      }
+      if (bgLum >= 242 && colAvgLum(x) < bgLum - 12 && colAvgLum(x) > lineThresh - 10) {
+        if (++shadeRunR >= 6) { rightX = x - shadeRunR; foundRight = true; break; }
+      } else {
+        shadeRunR = 0;
+      }
+    }
 
-    // 2) 넓은 서술형 칸(높이 >= 95px) 판별
-    const bandTop = Math.max(topY + 4, Math.min(botY - 4, cellH < 95 ? topY + 4 : cy - 22));
-    const bandBot = Math.min(botY - 4, Math.max(bandTop + 8, cellH < 95 ? botY - 4 : cy + 22));
+    if (!foundLeft || !foundRight || (rightX - leftX) < 30) {
+      if (!foundLeft) leftX = Math.max(6, cx - Math.round(defaultW / 2));
+      if (!foundRight) rightX = Math.min(W - 6, cx + Math.round(defaultW / 2));
+      if (rightX - leftX < 30) {
+        leftX = Math.max(6, cx - Math.round(defaultW / 2));
+        rightX = Math.min(W - 6, cx + Math.round(defaultW / 2));
+      }
+    }
 
-    // 3) 1D 수평 잉크 투영 (인쇄 글자 블록 추출: 명, 원, 년, 월, 일, (인) 등)
+    // 4) 2차 수평 경계 정밀 재검증 (칸 가로 전체 폭 [leftX+3..rightX-3] 기준으로 진짜 상/하 테두리 확정)
+    const innerSpanW = Math.max(1, (rightX - 3) - (leftX + 3) + 1);
+    const isFullHBorder = (y) => {
+      if (y <= 1 || y >= H - 2) return true;
+      let hits = 0;
+      const step = innerSpanW > 120 ? 2 : 1;
+      let total = 0;
+      for (let x = leftX + 3; x <= rightX - 3; x += step) {
+        total++;
+        if (isLineH(x, y)) hits++;
+      }
+      return total > 0 && hits >= total * 0.68;
+    };
+
+    if (innerSpanW >= 24) {
+      const refineMaxV = Math.round(H * 0.36);
+      for (let dy = 2; dy <= refineMaxV; dy++) {
+        const y = cy - dy;
+        if (y <= 2) break;
+        if (isFullHBorder(y)) {
+          topY = y + 1;
+          while (topY < cy && isFullHBorder(topY)) topY++;
+          foundTop = true;
+          break;
+        }
+      }
+      for (let dy = 2; dy <= refineMaxV; dy++) {
+        const y = cy + dy;
+        if (y >= H - 3) break;
+        if (isFullHBorder(y)) {
+          botY = y - 1;
+          while (botY > cy && isFullHBorder(botY)) botY--;
+          foundBot = true;
+          break;
+        }
+      }
+    }
+
+    const cellH = Math.max(20, botY - topY);
+    const cellW = Math.max(30, rightX - leftX);
+    const cellBounds = { left: leftX, right: rightX, top: topY, bottom: botY };
+
+    // 5) 1D 수평 잉크 투영 (칸 내부 인쇄 글자 추출: 명, 원, 년, 월, 일, (인), 성명: 등)
+    const bandTop = Math.max(topY + 3, Math.min(botY - 3, cellH < 95 ? topY + 3 : cy - 22));
+    const bandBot = Math.min(botY - 3, Math.max(bandTop + 6, cellH < 95 ? botY - 3 : cy + 22));
+
     const inkCol = new Uint8Array(W);
-    for (let x = leftX + 2; x <= rightX - 2; x++) {
+    for (let x = leftX + 3; x <= rightX - 3; x++) {
       let hits = 0;
       for (let y = bandTop; y <= bandBot; y++) {
-        if (gray[y * W + x] < 175) hits++;
+        if (gray[y * W + x] < inkThresh) hits++;
       }
       if (hits >= 2) inkCol[x] = 1;
     }
 
-    // 잉크 클러스터링 (작은 틈 <= 5px은 한 글자/단어로 병합)
     const clusters = [];
     let inC = false, cs = 0, gap = 0;
-    for (let x = leftX + 2; x <= rightX - 2; x++) {
+    for (let x = leftX + 3; x <= rightX - 3; x++) {
       if (inkCol[x]) {
         if (!inC) { inC = true; cs = x; }
         gap = 0;
@@ -1256,14 +1424,13 @@
         }
       }
     }
-    if (inC) clusters.push({ start: cs, end: rightX - 2 });
+    if (inC) clusters.push({ start: cs, end: rightX - 3 });
 
-    // 각 클러스터의 세로 바운딩 박스(글자 높이 및 중심선) 측정
     for (const c of clusters) {
       let minY = bandBot, maxY = bandTop;
       for (let x = c.start; x <= c.end; x++) {
         for (let y = bandTop; y <= bandBot; y++) {
-          if (gray[y * W + x] < 175) {
+          if (gray[y * W + x] < inkThresh) {
             if (y < minY) minY = y;
             if (y > maxY) maxY = y;
           }
@@ -1274,63 +1441,72 @@
       c.glyphH = Math.max(12, maxY - minY + 1);
     }
 
-    // 사용자가 인쇄된 접미사 글자 위를 실수로 직접 눌렀을 경우 바로 왼쪽 공백으로 보정
+    // 인쇄된 접미사 글자(명·원·년·월·일) 위를 실수로 터치했을 경우 바로 왼쪽 빈 공간으로 보정
     let probeX = cx;
     const hitCluster = clusters.find(c => cx >= c.start - 3 && cx <= c.end + 3);
     if (hitCluster && hitCluster.start - leftX > 18) {
       probeX = hitCluster.start - 10;
     }
 
-    // probeX 기준 왼쪽/오른쪽 인쇄 글자 찾기
     let prevCluster = null, nextCluster = null;
     for (const c of clusters) {
       if (c.end < probeX) prevCluster = c;
       else if (c.start > probeX && !nextCluster) nextCluster = c;
     }
 
-    // 멀티라인 서술 칸 판단 (높이 >= 95px이고 우측 인쇄 접미사가 없는 경우)
-    const isMultiline = cellH >= 95 && !nextCluster && cellW >= 180;
+    // 6) 넓은 서술형(여러줄) 칸 판별
+    const isMultiline = cellH >= 95 && !nextCluster && cellW >= 160;
     if (isMultiline) {
-      const pad = 10;
-      const fs = Math.round(Math.max(16, Math.min(26, W * 0.019)));
+      const padX = Math.max(8, Math.min(14, Math.round(cellW * 0.025)));
+      const padY = Math.max(8, Math.min(14, Math.round(cellH * 0.05)));
+      const fs = Math.round(Math.max(16, Math.min(26, W * 0.0185)));
       return {
-        x: leftX + pad,
-        y: topY + pad,
-        w: Math.max(80, cellW - pad * 2),
-        h: Math.max(60, cellH - pad * 2),
+        x: leftX + padX,
+        y: topY + padY,
+        w: Math.max(60, cellW - padX * 2),
+        h: Math.max(54, cellH - padY * 2),
         align: 'left',
         fontSize: fs,
-        multiline: true
+        multiline: true,
+        cellBounds
       };
     }
 
-    // 단일행 칸 계산
-    const gapLeft = prevCluster ? Math.min(rightX - 10, prevCluster.end + 6) : leftX + 6;
-    const gapRight = nextCluster ? Math.max(gapLeft + 24, nextCluster.start - 5) : rightX - 6;
-    const gapW = Math.max(36, gapRight - gapLeft);
+    // 7) 단일행 칸 정밀 좌표 및 기준선 계산 (테두리와 충분한 안쪽 여백 확보)
+    const innerPadX = Math.max(6, Math.min(12, Math.round(cellW * 0.03)));
+    const suffixGap = nextCluster ? Math.max(6, Math.round(nextCluster.glyphH * 0.35)) : innerPadX;
+    const prefixGap = prevCluster ? Math.max(6, Math.round(prevCluster.glyphH * 0.35)) : innerPadX;
 
-    // 옆에 인쇄된 글자(명, 원, 년, 월, 일 등)가 있으면 세로 중심선 & 글자 크기 & 우측 정렬 자동 연동!
+    const gapLeft = prevCluster ? Math.min(rightX - 12, prevCluster.end + prefixGap) : leftX + innerPadX;
+    const gapRight = nextCluster ? Math.max(gapLeft + 22, nextCluster.start - suffixGap) : rightX - innerPadX;
+    const gapW = Math.max(24, gapRight - gapLeft);
+
     const refCluster = nextCluster || prevCluster;
     let targetFontSize, boxH, boxY, align = 'left';
 
     if (nextCluster) {
       align = 'right';
-      targetFontSize = Math.round(Math.max(14, Math.min(34, nextCluster.glyphH * 1.12)));
-      boxH = Math.round(Math.min(cellH - 2, Math.max(targetFontSize * 1.4, 28)));
+      targetFontSize = Math.round(Math.max(13, Math.min(34, nextCluster.glyphH * 1.12)));
+      boxH = Math.round(Math.min(cellH - 4, Math.max(targetFontSize * 1.38, 24)));
       boxY = Math.round(nextCluster.midY - boxH / 2);
     } else if (refCluster) {
-      targetFontSize = Math.round(Math.max(14, Math.min(34, refCluster.glyphH * 1.12)));
-      boxH = Math.round(Math.min(cellH - 2, Math.max(targetFontSize * 1.4, 28)));
+      targetFontSize = Math.round(Math.max(13, Math.min(34, refCluster.glyphH * 1.12)));
+      boxH = Math.round(Math.min(cellH - 4, Math.max(targetFontSize * 1.38, 24)));
       boxY = Math.round(refCluster.midY - boxH / 2);
     } else {
-      targetFontSize = Math.round(Math.max(15, Math.min(32, cellH * 0.46)));
-      boxH = Math.round(Math.min(cellH - 4, Math.max(targetFontSize * 1.45, 30)));
+      targetFontSize = Math.round(Math.max(14, Math.min(30, cellH * 0.46)));
+      boxH = Math.round(Math.min(cellH - 6, Math.max(targetFontSize * 1.4, 24)));
       boxY = Math.round((topY + botY) / 2 - boxH / 2);
     }
 
-    // 경계 안전 클램프
-    boxY = Math.max(topY + 1, Math.min(botY - boxH - 1, boxY));
-    if (boxY < topY) { boxY = topY + 1; boxH = Math.max(22, cellH - 2); }
+    // 칸 상·하 경계 안쪽으로 엄격 클램프 (칸 선 침범 완전 방지)
+    const minY = topY + 2;
+    const maxY = Math.max(minY, botY - boxH - 2);
+    boxY = Math.max(minY, Math.min(maxY, boxY));
+    if (boxY + boxH > botY - 2) {
+      boxH = Math.max(18, (botY - 2) - boxY);
+      targetFontSize = Math.min(targetFontSize, Math.max(10, Math.floor(boxH * 0.72)));
+    }
 
     return {
       x: gapLeft,
@@ -1339,48 +1515,119 @@
       h: boxH,
       align,
       fontSize: targetFontSize,
-      multiline: false
+      multiline: false,
+      cellBounds
     };
   }
 
   /* =========================================================================
-   * 5. 칸 크기 맞춤 자동 글씨 크기 조절 (Auto-Fit)
+   * 5. 칸 크기 맞춤 자동 글씨 크기 조절 + 글자 잘림 방지 엔진 (Auto-Fit & No-Clip)
    * ========================================================================= */
   const measureCanvas = document.createElement('canvas');
   const measureCtx = measureCanvas.getContext('2d');
 
-  function computeAutoFitFontSize(field) {
-    if (!field.autoFit) return field.fontSize;
-    const text = field.text || '';
-    const base = field.baseFontSize || field.fontSize || 22;
-    if (!text.trim()) return base;
+  function measureLineWidth(ctx, str, letterSpacing = 0) {
+    if (!str) return 0;
+    return ctx.measureText(str).width + Math.max(0, str.length - 1) * letterSpacing;
+  }
 
-    const minSize = 9;
-    let size = base;
+  function computeFieldLayout(field, pageObj) {
+    const page = pageObj || state.pages[field.page] || state.pages[state.currentPage];
+    const pageW = page ? page.width : 1240;
+    const pageH = page ? page.height : 1754;
+    const text = field.text || '';
     const ls = field.letterSpacing || 0;
     const weight = field.bold ? '700' : '500';
-    const availW = Math.max(18, field.w - 6);
+    const base = field.baseFontSize || field.fontSize || 22;
+    const baseLH = field.lineHeight || 1.4;
+    const minSize = 6;
+    const padX = 8; // 좌우 padding + 여유 오차 통일 (불필요한 칸 이탈 방지)
+    const availW = Math.max(12, field.w - padX);
+    const availH = Math.max(12, field.h - 4);
+
+    let size = field.autoFit ? base : (field.fontSize || base);
+    let effLH = baseLH;
+    let renderX = field.x;
+    let renderY = field.y;
+    let renderW = field.w;
+    let renderH = field.h;
 
     if (!field.multiline) {
-      while (size > minSize) {
-        measureCtx.font = `${weight} ${size}px 'Pretendard Variable', 'Malgun Gothic', sans-serif`;
-        const w = measureCtx.measureText(text).width + Math.max(0, text.length - 1) * ls;
-        if (w <= availW) break;
-        size -= 1;
+      // 1) 세로 높이 기준 위/아래 글자 잘림 방지
+      if (field.autoFit) {
+        const maxVertSize = Math.max(minSize, Math.floor((field.h - 2) * 0.80));
+        size = Math.min(size, maxVertSize);
       }
-      return size;
+
+      if (text.length > 0) {
+        // 2) 칸 너비 안에 딱 맞게 0.5px 단위로 정밀 축소 (availW 안에 반드시 들어가도록 먼저 축소)
+        if (field.autoFit) {
+          while (size > minSize) {
+            measureCtx.font = `${weight} ${size}px 'Pretendard Variable', 'Malgun Gothic', sans-serif`;
+            const needed = measureLineWidth(measureCtx, text, ls) * 1.04;
+            if (needed <= availW) break;
+            size = Math.max(minSize, Number((size - 0.5).toFixed(1)));
+          }
+        }
+
+        // 3) 최소 크기(6px)까지 줄였는데도 정말로 칸을 넘을 때만(또는 자동크기 OFF일 때만) 잘림 방지 안전 확장
+        measureCtx.font = `${weight} ${size}px 'Pretendard Variable', 'Malgun Gothic', sans-serif`;
+        const measuredW = measureLineWidth(measureCtx, text, ls) * 1.04;
+        if (measuredW > availW) {
+          const targetW = Math.min(pageW - 8, Math.ceil(measuredW + padX));
+          const align = field.align || 'left';
+          if (align === 'right') {
+            const rightEdge = field.x + field.w;
+            renderX = Math.max(4, rightEdge - targetW);
+            renderW = Math.max(field.w, rightEdge - renderX);
+          } else if (align === 'center') {
+            const centerX = field.x + field.w / 2;
+            renderX = Math.max(4, Math.min(pageW - 4 - targetW, centerX - targetW / 2));
+            renderW = Math.min(targetW, pageW - 4 - renderX);
+          } else {
+            renderX = field.x;
+            renderW = Math.min(targetW, pageW - 4 - renderX);
+          }
+        }
+      }
+
+      // 4) 한글 초성/받침 세로 잘림 방지 (단, 칸 경계 밖으로 불필요하게 밀리지 않도록 최소한으로만 보정)
+      const minBoxH = Math.ceil(size * 1.28);
+      if (minBoxH > renderH) {
+        const midY = field.y + field.h / 2;
+        renderH = minBoxH;
+        renderY = Math.max(2, Math.min(pageH - renderH - 2, Math.round(midY - renderH / 2)));
+      }
     } else {
-      const lh = field.lineHeight || 1.4;
-      const availH = Math.max(20, field.h - 4);
-      while (size > minSize) {
+      // 여러줄(서술형) 칸: 폰트 크기 + 행간을 함께 정밀 조절해 칸 안에 최대한 수용
+      if (text.length > 0) {
+        if (field.autoFit) {
+          while (size > minSize) {
+            const ratio = size / Math.max(1, base);
+            effLH = ratio < 0.8 ? Math.max(1.12, Number((baseLH - (0.8 - ratio) * 0.55).toFixed(2))) : baseLH;
+            measureCtx.font = `${weight} ${size}px 'Pretendard Variable', 'Malgun Gothic', sans-serif`;
+            const lines = wrapTextForCanvas(measureCtx, text, availW * 0.96, ls);
+            const totalH = lines.length * size * effLH + 4;
+            if (totalH <= availH) break;
+            size = Math.max(minSize, Number((size - 0.5).toFixed(1)));
+          }
+        }
+
+        // 최소 크기에서도 내용이 칸 높이를 넘기면 아래쪽 글씨가 잘리지 않도록 높이 자동 확장
         measureCtx.font = `${weight} ${size}px 'Pretendard Variable', 'Malgun Gothic', sans-serif`;
-        const lines = wrapTextForCanvas(measureCtx, text, availW, ls);
-        const totalH = lines.length * size * lh;
-        if (totalH <= availH) break;
-        size -= 1;
+        const lines = wrapTextForCanvas(measureCtx, text, availW * 0.96, ls);
+        const neededH = Math.ceil(lines.length * size * effLH + 8);
+        if (neededH > renderH) {
+          renderH = Math.min(pageH - field.y - 4, neededH);
+        }
       }
-      return size;
     }
+
+    return { fontSize: size, lineHeight: effLH, renderX, renderY, renderW, renderH };
+  }
+
+  function computeAutoFitFontSize(field) {
+    return computeFieldLayout(field).fontSize;
   }
 
   function wrapTextForCanvas(ctx, text, maxW, letterSpacing = 0) {
@@ -1439,6 +1686,17 @@
     await loadCurrentPage();
   }
 
+  function syncOverlayScale() {
+    const page = state.pages[state.currentPage];
+    const overlay = $('docOverlay');
+    if (!page || !overlay) return;
+    const scale = getStageScale();
+    overlay.style.width = page.width + 'px';
+    overlay.style.height = page.height + 'px';
+    overlay.style.transform = `scale(${scale})`;
+    overlay.style.setProperty('--inv-scale', String(1 / Math.max(0.08, scale)));
+  }
+
   async function loadCurrentPage() {
     const page = state.pages[state.currentPage];
     if (!page) return;
@@ -1453,30 +1711,86 @@
       bg.onerror = resolve;
       bg.src = page.dataUrl;
     });
+    syncOverlayScale();
     await ensurePageGray(state.currentPage);
     renderOverlayAll();
   }
 
   function applyFieldDomStyle(wrap, input, field) {
-    const scale = getStageScale();
-    const fitSize = computeAutoFitFontSize(field);
-    field.fontSize = fitSize;
+    const page = state.pages[field.page] || state.pages[state.currentPage];
+    const pageW = page ? page.width : 1240;
+    const pageH = page ? page.height : 1754;
+    const layout = computeFieldLayout(field, page);
 
-    wrap.style.left = (field.x * scale) + 'px';
-    wrap.style.top = (field.y * scale) + 'px';
-    wrap.style.width = (field.w * scale) + 'px';
-    wrap.style.height = (field.h * scale) + 'px';
+    wrap.classList.toggle('multiline', !!field.multiline);
+    wrap.style.left = layout.renderX + 'px';
+    wrap.style.top = layout.renderY + 'px';
+    wrap.style.width = layout.renderW + 'px';
+    wrap.style.height = layout.renderH + 'px';
 
-    input.style.fontSize = Math.max(8, fitSize * scale) + 'px';
+    input.style.fontSize = layout.fontSize + 'px';
     input.style.textAlign = field.align || 'left';
     input.style.fontWeight = field.bold ? '700' : '500';
-    input.style.letterSpacing = ((field.letterSpacing || 0) * scale) + 'px';
-    input.style.lineHeight = field.multiline ? String(field.lineHeight || 1.4) : '1.15';
+    input.style.letterSpacing = (field.letterSpacing || 0) + 'px';
+    input.style.lineHeight = field.multiline ? String(layout.lineHeight) : '1.15';
+
+    // 실제 브라우저 렌더링 결과(scrollWidth/scrollHeight) 실시간 검증 -> 1px이라도 잘리면 즉시 보정!
+    const minSize = 6;
+    if (document.body.contains(input) && (field.text || '').length > 0) {
+      if (!field.multiline) {
+        if (field.autoFit) {
+          let guard = 0;
+          while (input.scrollWidth > input.clientWidth + 1 && layout.fontSize > minSize && guard < 60) {
+            layout.fontSize = Math.max(minSize, Number((layout.fontSize - 0.5).toFixed(1)));
+            input.style.fontSize = layout.fontSize + 'px';
+            guard++;
+          }
+        }
+        if (input.scrollWidth > input.clientWidth + 2) {
+          const neededW = Math.min(pageW - 8, Math.ceil(input.scrollWidth + 4));
+          const align = field.align || 'left';
+          if (align === 'right') {
+            const rightEdge = field.x + field.w;
+            layout.renderX = Math.max(4, rightEdge - neededW);
+            layout.renderW = Math.max(layout.renderW, rightEdge - layout.renderX);
+          } else if (align === 'center') {
+            const centerX = field.x + field.w / 2;
+            layout.renderX = Math.max(4, Math.min(pageW - 4 - neededW, centerX - neededW / 2));
+            layout.renderW = Math.max(layout.renderW, Math.min(neededW, pageW - 4 - layout.renderX));
+          } else {
+            layout.renderW = Math.max(layout.renderW, Math.min(neededW, pageW - 4 - layout.renderX));
+          }
+          wrap.style.left = layout.renderX + 'px';
+          wrap.style.width = layout.renderW + 'px';
+        }
+        if (document.activeElement !== input) input.scrollLeft = 0;
+      } else {
+        if (field.autoFit) {
+          let guard = 0;
+          while (input.scrollHeight > input.clientHeight + 2 && layout.fontSize > minSize && guard < 60) {
+            layout.fontSize = Math.max(minSize, Number((layout.fontSize - 0.5).toFixed(1)));
+            if (layout.fontSize < (field.baseFontSize || 20) * 0.78 && layout.lineHeight > 1.12) {
+              layout.lineHeight = Math.max(1.12, Number((layout.lineHeight - 0.03).toFixed(2)));
+              input.style.lineHeight = String(layout.lineHeight);
+            }
+            input.style.fontSize = layout.fontSize + 'px';
+            guard++;
+          }
+        }
+        if (input.scrollHeight > input.clientHeight + 2) {
+          layout.renderH = Math.min(pageH - layout.renderY - 4, Math.ceil(input.scrollHeight + 6));
+          wrap.style.height = layout.renderH + 'px';
+        }
+      }
+    }
+
+    field.fontSize = layout.fontSize;
+    field._layout = layout;
   }
 
   function createFieldDom(field) {
     const wrap = document.createElement('div');
-    wrap.className = 'field-wrap' + (field.id === state.selectedFieldId ? ' selected' : '');
+    wrap.className = 'field-wrap' + (field.multiline ? ' multiline' : '') + (field.id === state.selectedFieldId ? ' selected' : '');
     wrap.dataset.fid = field.id;
 
     const input = document.createElement(field.multiline ? 'textarea' : 'input');
@@ -1496,6 +1810,11 @@
       scheduleDraftSave();
     });
 
+    input.addEventListener('blur', () => {
+      if (!field.multiline) input.scrollLeft = 0;
+      applyFieldDomStyle(wrap, input, field);
+    });
+
     input.addEventListener('focus', () => {
       selectField(field.id, false);
       scrollFieldIntoView(wrap);
@@ -1510,14 +1829,13 @@
   }
 
   function createSigDom(sig) {
-    const scale = getStageScale();
     const wrap = document.createElement('div');
     wrap.className = 'sig-wrap' + (sig.id === state.selectedSigId ? ' selected' : '');
     wrap.dataset.sid = sig.id;
-    wrap.style.left = (sig.x * scale) + 'px';
-    wrap.style.top = (sig.y * scale) + 'px';
-    wrap.style.width = (sig.w * scale) + 'px';
-    wrap.style.height = (sig.h * scale) + 'px';
+    wrap.style.left = sig.x + 'px';
+    wrap.style.top = sig.y + 'px';
+    wrap.style.width = sig.w + 'px';
+    wrap.style.height = sig.h + 'px';
 
     const img = document.createElement('img');
     img.src = sig.dataUrl;
@@ -1558,8 +1876,8 @@
       const sc = getStageScale();
       sig.x = Math.max(0, drag.ox + (e.clientX - drag.px) / sc);
       sig.y = Math.max(0, drag.oy + (e.clientY - drag.py) / sc);
-      wrap.style.left = (sig.x * sc) + 'px';
-      wrap.style.top = (sig.y * sc) + 'px';
+      wrap.style.left = sig.x + 'px';
+      wrap.style.top = sig.y + 'px';
     });
     wrap.addEventListener('pointerup', () => { if (drag) { drag = null; scheduleDraftSave(); } });
 
@@ -1575,8 +1893,8 @@
       const ratio = resizing.oh / resizing.ow;
       sig.w = Math.max(40, resizing.ow + (e.clientX - resizing.px) / sc);
       sig.h = Math.max(24, sig.w * ratio);
-      wrap.style.width = (sig.w * sc) + 'px';
-      wrap.style.height = (sig.h * sc) + 'px';
+      wrap.style.width = sig.w + 'px';
+      wrap.style.height = sig.h + 'px';
     });
     rz.addEventListener('pointerup', () => { if (resizing) { resizing = null; scheduleDraftSave(); } });
 
@@ -1584,12 +1902,14 @@
   }
 
   function renderOverlayAll() {
+    syncOverlayScale();
     const overlay = $('docOverlay');
     overlay.innerHTML = '';
     for (const f of state.fields) {
       if (f.page !== state.currentPage) continue;
-      const { wrap } = createFieldDom(f);
+      const { wrap, input } = createFieldDom(f);
       overlay.appendChild(wrap);
+      applyFieldDomStyle(wrap, input, f);
     }
     for (const s of state.signatures) {
       if (s.page !== state.currentPage) continue;
@@ -1684,6 +2004,7 @@
       id: uid(),
       page: state.currentPage,
       x: box.x, y: box.y, w: box.w, h: box.h,
+      cellBounds: box.cellBounds || null,
       text: '',
       fontSize: box.fontSize,
       baseFontSize: box.fontSize,
@@ -1698,29 +2019,49 @@
 
     const { wrap, input } = createFieldDom(field);
     $('docOverlay').appendChild(wrap);
+    applyFieldDomStyle(wrap, input, field);
     selectField(field.id, false);
     input.focus({ preventScroll: true }); // 동기 호출로 iOS/Android 키보드 즉시 오픈!
     scrollFieldIntoView(wrap);
   });
 
-  // 화면 크기 변화 시 입력칸 위치만 비파괴 재계산 (포커스 유지!)
-  window.addEventListener('resize', () => {
-    document.querySelectorAll('.field-wrap').forEach(wrap => {
-      const f = state.fields.find(x => x.id === wrap.dataset.fid);
-      const inp = wrap.querySelector('.field-input');
-      if (f && inp) applyFieldDomStyle(wrap, inp, f);
+  // 화면 크기 변화 시 오버레이 배율만 비파괴 갱신 (포커스·키보드 100% 유지!)
+  window.addEventListener('resize', syncOverlayScale);
+  if (typeof ResizeObserver !== 'undefined') {
+    new ResizeObserver(() => syncOverlayScale()).observe($('docBgImg'));
+  }
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(() => {
+      document.querySelectorAll('.field-wrap').forEach(wrap => {
+        const f = state.fields.find(x => x.id === wrap.dataset.fid);
+        const inp = wrap.querySelector('.field-input');
+        if (f && inp) applyFieldDomStyle(wrap, inp, f);
+      });
     });
-    const sc = getStageScale();
-    document.querySelectorAll('.sig-wrap').forEach(wrap => {
-      const s = state.signatures.find(x => x.id === wrap.dataset.sid);
-      if (s) {
-        wrap.style.left = (s.x * sc) + 'px';
-        wrap.style.top = (s.y * sc) + 'px';
-        wrap.style.width = (s.w * sc) + 'px';
-        wrap.style.height = (s.h * sc) + 'px';
-      }
-    });
-  });
+  }
+
+  // 위치 미세이동(◀ ▶ ▲ ▼) 실행 함수 (한 번 누르면 4px, 길게 누르면 연속 부드럽게 이동)
+  function nudgeSelectedField(dx, dy) {
+    const f = state.fields.find(x => x.id === state.selectedFieldId);
+    if (!f) return;
+    const page = state.pages[f.page] || state.pages[state.currentPage];
+    const maxX = page ? Math.max(0, page.width - Math.min(f.w, 40)) : 1200;
+    const maxY = page ? Math.max(0, page.height - Math.min(f.h, 24)) : 1700;
+    f.x = Math.max(0, Math.min(maxX, f.x + dx));
+    f.y = Math.max(0, Math.min(maxY, f.y + dy));
+    const wrap = document.querySelector(`.field-wrap[data-fid="${f.id}"]`);
+    const inp = wrap?.querySelector('.field-input');
+    if (wrap && inp) applyFieldDomStyle(wrap, inp, f);
+    scheduleDraftSave();
+  }
+
+  let nudgeHoldTimer = null, nudgeRepeatTimer = null, nudgeDidHold = false;
+  function stopNudgeHold() {
+    clearTimeout(nudgeHoldTimer);
+    clearInterval(nudgeRepeatTimer);
+    nudgeHoldTimer = null;
+    nudgeRepeatTimer = null;
+  }
 
   // 상단 서식 바 이벤트 (pointerdown/mousedown preventDefault -> 키보드 절대 안 닫힘!)
   $('formatBar').querySelectorAll('.fmt-btn').forEach(btn => {
@@ -1728,7 +2069,24 @@
       if (btn.dataset.act !== 'done' && btn.dataset.act !== 'aiDraft') {
         e.preventDefault();
       }
+      if (btn.dataset.act === 'nudge') {
+        stopNudgeHold();
+        nudgeDidHold = false;
+        const dx = Number(btn.dataset.dx || 0);
+        const dy = Number(btn.dataset.dy || 0);
+        nudgeHoldTimer = setTimeout(() => {
+          nudgeDidHold = true;
+          pushHistory();
+          nudgeSelectedField(dx, dy);
+          nudgeRepeatTimer = setInterval(() => nudgeSelectedField(dx, dy), 55);
+        }, 260);
+      }
     });
+    if (btn.dataset.act === 'nudge') {
+      btn.addEventListener('pointerup', stopNudgeHold);
+      btn.addEventListener('pointercancel', stopNudgeHold);
+      btn.addEventListener('pointerleave', stopNudgeHold);
+    }
     btn.addEventListener('mousedown', (e) => {
       if (btn.dataset.act !== 'done' && btn.dataset.act !== 'aiDraft') {
         e.preventDefault();
@@ -1746,7 +2104,7 @@
         f.autoFit = !f.autoFit;
         if (f.autoFit) f.baseFontSize = f.fontSize;
       } else if (act === 'fontMinus') {
-        f.autoFit = false; f.fontSize = Math.max(8, f.fontSize - 2); f.baseFontSize = f.fontSize;
+        f.autoFit = false; f.fontSize = Math.max(6, f.fontSize - 2); f.baseFontSize = f.fontSize;
       } else if (act === 'fontPlus') {
         f.autoFit = false; f.fontSize = Math.min(72, f.fontSize + 2); f.baseFontSize = f.fontSize;
       } else if (act === 'toggleBold') {
@@ -1784,6 +2142,11 @@
         const str = `${now.getFullYear()}년 ${now.getMonth()+1}월 ${now.getDate()}일`;
         inp.value = inp.value ? inp.value + ' ' + str : str;
         f.text = inp.value;
+      } else if (act === 'nudge') {
+        if (nudgeDidHold) { nudgeDidHold = false; return; }
+        pushHistory();
+        nudgeSelectedField(Number(btn.dataset.dx || 0), Number(btn.dataset.dy || 0));
+        return;
       } else if (act === 'aiDraft') {
         openModal('aiDraftModal');
         return;
@@ -2628,10 +2991,16 @@
       img.src = page.dataUrl;
     });
 
-    // 텍스트 필드 합성
+    // 텍스트 필드 합성 (화면과 동일한 computeFieldLayout 사용 -> 저장본도 100% 잘림 없음)
     const pageFields = state.fields.filter(f => f.page === pageIdx && String(f.text || '').trim());
     for (const f of pageFields) {
-      const fs = computeAutoFitFontSize(f);
+      const layout = computeFieldLayout(f, page);
+      const fs = (f._layout && f._layout.fontSize) ? Math.min(layout.fontSize, f._layout.fontSize) : layout.fontSize;
+      const effLH = (f._layout && f._layout.lineHeight) ? f._layout.lineHeight : layout.lineHeight;
+      const rx = layout.renderX;
+      const ry = layout.renderY;
+      const rw = layout.renderW;
+      const rh = layout.renderH;
       const weight = f.bold ? '700' : '500';
       const ls = f.letterSpacing || 0;
       ctx.save();
@@ -2657,19 +3026,18 @@
       };
 
       const align = f.align || 'left';
-      const anchorX = align === 'center' ? f.x + f.w / 2 : (align === 'right' ? f.x + f.w - 3 : f.x + 3);
+      const anchorX = align === 'center' ? rx + rw / 2 : (align === 'right' ? rx + rw - 3 : rx + 3);
 
       if (!f.multiline) {
-        drawSpacedLine(f.text, anchorX, f.y + f.h / 2, align);
+        drawSpacedLine(f.text, anchorX, ry + rh / 2 + fs * 0.04, align);
       } else {
-        const lh = (f.lineHeight || 1.4) * fs;
-        const lines = wrapTextForCanvas(ctx, f.text, Math.max(20, f.w - 6), ls);
+        const lhPx = effLH * fs;
+        const lines = wrapTextForCanvas(ctx, f.text, Math.max(16, rw - 6), ls);
         ctx.textBaseline = 'top';
-        let curY = f.y + 3;
+        let curY = ry + 3;
         for (const ln of lines) {
-          if (curY > f.y + f.h + fs) break;
           drawSpacedLine(ln, anchorX, curY, align);
-          curY += lh;
+          curY += lhPx;
         }
       }
       ctx.restore();

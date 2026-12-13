@@ -284,8 +284,8 @@
       transition: border-color .1s, background .1s;
     }
     .field-wrap.selected {
-      border-color: #2563EB; background: rgba(37,99,235,.06);
-      box-shadow: 0 0 0 3px rgba(37,99,235,.16); z-index: 30;
+      border-color: rgba(37,99,235,.65); background: rgba(37,99,235,.04);
+      box-shadow: 0 0 0 2px rgba(37,99,235,.12); z-index: 30;
     }
     .field-input {
       width: 100%; height: 100%; margin: 0; padding: 0 2px;
@@ -300,13 +300,6 @@
     textarea.field-input {
       white-space: pre-wrap; word-break: break-all;
     }
-    .field-move-handle {
-      display: none; position: absolute; top: -24px; right: -2px;
-      background: #2563EB; color: #fff; border-radius: 6px;
-      font-size: 11px; font-weight: 800; padding: 2px 7px; cursor: grab;
-      touch-action: none; box-shadow: 0 2px 6px rgba(15,23,42,.25);
-    }
-    .field-wrap.selected .field-move-handle { display: inline-flex; align-items: center; gap: 3px; }
 
     /* Signature Box */
     .sig-wrap {
@@ -599,11 +592,6 @@
     <button class="fmt-btn" data-act="insertSym" data-val="○" type="button">○</button>
     <button class="fmt-btn" data-act="insertSym" data-val="×" type="button">×</button>
     <button class="fmt-btn" data-act="insertToday" type="button">오늘날짜</button>
-    <span class="fmt-sep"></span>
-    <button class="fmt-btn" data-act="nudge" data-dx="0" data-dy="-3" type="button">↑</button>
-    <button class="fmt-btn" data-act="nudge" data-dx="0" data-dy="3" type="button">↓</button>
-    <button class="fmt-btn" data-act="nudge" data-dx="-3" data-dy="0" type="button">←</button>
-    <button class="fmt-btn" data-act="nudge" data-dx="3" data-dy="0" type="button">→</button>
     <span class="fmt-sep"></span>
     <button class="fmt-btn" data-act="aiDraft" type="button">✨ AI 작성</button>
     <button class="fmt-btn danger" data-act="deleteField" type="button">🗑️ 삭제</button>
@@ -1491,11 +1479,6 @@
     wrap.className = 'field-wrap' + (field.id === state.selectedFieldId ? ' selected' : '');
     wrap.dataset.fid = field.id;
 
-    const handle = document.createElement('div');
-    handle.className = 'field-move-handle';
-    handle.textContent = '✥ 이동';
-    wrap.appendChild(handle);
-
     const input = document.createElement(field.multiline ? 'textarea' : 'input');
     if (!field.multiline) input.type = 'text';
     input.className = 'field-input';
@@ -1521,25 +1504,6 @@
     wrap.addEventListener('click', (e) => {
       e.stopPropagation();
       selectField(field.id, true);
-    });
-
-    // 이동 핸들 드래그
-    let dragStart = null;
-    handle.addEventListener('pointerdown', (e) => {
-      e.preventDefault(); e.stopPropagation();
-      handle.setPointerCapture(e.pointerId);
-      pushHistory();
-      dragStart = { px: e.clientX, py: e.clientY, ox: field.x, oy: field.y };
-    });
-    handle.addEventListener('pointermove', (e) => {
-      if (!dragStart) return;
-      const scale = getStageScale();
-      field.x = Math.max(0, dragStart.ox + (e.clientX - dragStart.px) / scale);
-      field.y = Math.max(0, dragStart.oy + (e.clientY - dragStart.py) / scale);
-      applyFieldDomStyle(wrap, input, field);
-    });
-    handle.addEventListener('pointerup', () => {
-      if (dragStart) { dragStart = null; scheduleDraftSave(); }
     });
 
     return { wrap, input };
@@ -1820,9 +1784,6 @@
         const str = `${now.getFullYear()}년 ${now.getMonth()+1}월 ${now.getDate()}일`;
         inp.value = inp.value ? inp.value + ' ' + str : str;
         f.text = inp.value;
-      } else if (act === 'nudge') {
-        f.x = Math.max(0, f.x + Number(btn.dataset.dx));
-        f.y = Math.max(0, f.y + Number(btn.dataset.dy));
       } else if (act === 'aiDraft') {
         openModal('aiDraftModal');
         return;
